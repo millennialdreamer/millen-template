@@ -1,0 +1,36 @@
+# Private: your own settings and taste profiles stay on your machine
+local/
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+
+# Media and run output (link large files from a release or tag instead)
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+out/
+demo-out/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

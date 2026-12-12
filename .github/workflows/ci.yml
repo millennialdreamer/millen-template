@@ -1,0 +1,67 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.os }} / py${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: "3.10"}
+          - {os: ubuntu-latest, python: "3.13"}
+          - {os: windows-latest, python: "3.12"}
+          - {os: macos-latest, python: "3.12"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      # Uncomment if the skill's tools need ffmpeg.
+      # - name: Install ffmpeg (Linux)
+      #   if: runner.os == 'Linux'
+      #   run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      # - name: Install ffmpeg (macOS)
+      #   if: runner.os == 'macOS'
+      #   run: brew install ffmpeg
+      # - name: Install ffmpeg (Windows)
+      #   if: runner.os == 'Windows'
+      #   run: choco install ffmpeg -y --no-progress
+      - name: Install Python dependencies (if any)
+        shell: bash
+        run: if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+      - name: SKILL.md front matter and relative links in Markdown files
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, re, sys
+          bad = []
+          s = open("SKILL.md", encoding="utf-8").read()
+          m = re.match(r"---\n(.*?)\n---\n", s, re.S)
+          if not m:
+              bad.append("SKILL.md: no front matter")
+          else:
+              for k in ("name:", "description:"):
+                  if k not in m.group(1):
+                      bad.append(f"SKILL.md: missing {k}")
+          for md in [f for f in os.listdir(".") if f.endswith(".md")]:
+              text = open(md, encoding="utf-8").read()
+              for link in re.findall(r"\]\((?!https?:|#|mailto:)([^)\s#?]+)", text):
+                  if not os.path.exists(link):
+                      bad.append(f"{md}: broken link {link}")
+          print("\n".join(bad) or "all good")
+          sys.exit(1 if bad else 0)
+          PY
+      - name: Offline self-test
+        run: python scripts/selftest.py
+      - name: The checks leave the working tree clean
+        shell: bash
+        run: test -z "$(git status --porcelain)" || (git status --porcelain && exit 1)
